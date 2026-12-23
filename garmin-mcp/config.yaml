@@ -13,10 +13,11 @@ ports:
   8000/tcp: null
 ports_description:
   8000/tcp: MCP (leeg laten; deze poort heeft zelf geen inlog)
-options:
-  garmin_email: null
-  garmin_password: null
+# Inlogpagina voor Garmin, achter de inlog van Home Assistant.
+ingress: true
+ingress_port: 8099
+panel_title: Garmin MCP
+panel_icon: mdi:watch
+options: {}
 schema:
-  garmin_email: str
-  garmin_password: password
   disabled_tools: str?

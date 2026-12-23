@@ -6,3 +6,5 @@
 - Nieuw: `set_activity_exercise_sets`, sets terugschrijven naar een krachtactiviteit.
 - Nieuw: `push_workout_to_device`, een workout naar het horloge sturen.
 - De eerste aanroep na een half uur stilte faalt niet meer ("Session not found").
+- Inloggen gaat via een pagina in Home Assistant, ook met verificatie in twee stappen. Je wachtwoord
+  staat niet meer in de instellingen.
