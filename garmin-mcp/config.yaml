@@ -1,0 +1,22 @@
+name: Garmin MCP
+version: "2.0.0"
+slug: garmin-mcp
+description: Garmin Connect MCP server
+url: https://github.com/Taxuspt/garmin_mcp
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+# Geen poort op het netwerk: alleen andere add-ons (cloudflared) kunnen erbij.
+ports:
+  8000/tcp: null
+ports_description:
+  8000/tcp: MCP (leeg laten; deze poort heeft zelf geen inlog)
+options:
+  garmin_email: null
+  garmin_password: null
+schema:
+  garmin_email: str
+  garmin_password: password
+  disabled_tools: str?
