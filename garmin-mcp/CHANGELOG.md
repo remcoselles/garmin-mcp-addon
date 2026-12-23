@@ -1,10 +1,14 @@
 # Changelog
 
+## 2.0.1
+
+- All texts are now in English.
+
 ## 2.0.0
 
-- Garmin MCP bijgewerkt naar Taxuspt/garmin_mcp van 22 december 2026 (commit 479a332).
-- Nieuw: `set_activity_exercise_sets`, sets terugschrijven naar een krachtactiviteit.
-- Nieuw: `push_workout_to_device`, een workout naar het horloge sturen.
-- De eerste aanroep na een half uur stilte faalt niet meer ("Session not found").
-- Inloggen gaat via een pagina in Home Assistant, ook met verificatie in twee stappen. Je wachtwoord
-  staat niet meer in de instellingen.
+- Updated Garmin MCP to Taxuspt/garmin_mcp of 22 December 2026 (commit 479a332).
+- New: `set_activity_exercise_sets`, write sets back to a strength activity.
+- New: `push_workout_to_device`, send a workout to the watch.
+- The first call after half an hour of silence no longer fails ("Session not found").
+- Sign in through a page in Home Assistant, including two-step verification. Your password is no
+  longer kept in the settings.

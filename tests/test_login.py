@@ -1,4 +1,4 @@
-"""Inlogpagina met een nagebootste Garmin. Draaien: pytest tests"""
+"""Sign-in page against a fake Garmin. Run: pytest tests"""
 
 import os
 import sys
@@ -34,21 +34,21 @@ class FakeGarmin:
         self.client = self
 
     def login(self, *args, return_on_mfa=False):
-        if not return_on_mfa:  # controle van opgeslagen tokens
+        if not return_on_mfa:  # verification of saved tokens
             if not self.tokens_work:
-                raise GarminConnectAuthenticationError("nee")
+                raise GarminConnectAuthenticationError("no")
             return None, None
-        if args[1] != "goed":
-            raise GarminConnectAuthenticationError("geheim-uit-fout")
+        if args[1] != "right":
+            raise GarminConnectAuthenticationError("secret-in-error")
         return ("needs_mfa" if self.mfa else None), None
 
     def resume_login(self, _state, code):
         if code != "123456":
-            raise GarminConnectAuthenticationError("fout")
+            raise GarminConnectAuthenticationError("bad code")
         return None, None
 
     def dump(self, path):
-        Path(path, "garmin_tokens.json").write_text("nieuw")
+        Path(path, "garmin_tokens.json").write_text("new")
 
 
 @pytest.fixture
@@ -62,19 +62,19 @@ def setup(tmp_path, monkeypatch):
 
 def test_login_with_code(setup):
     client, server, tokens = setup
-    page = client.post("/", data={"email": "a@b.nl", "password": "goed"})
+    page = client.post("/", data={"email": "a@example.com", "password": "right"})
     assert 'name="code"' in page.text and not tokens.exists()
     page = client.post("/", data={"code": "000000"})
-    assert "weigerde" in page.text and 'name="code"' in page.text
+    assert "rejected" in page.text and 'name="code"' in page.text
     page = client.post("/", data={"code": " 123456 "})
-    assert "Verbonden" in page.text
-    assert tokens.read_text() == "nieuw" and server.calls == ["stop", "start"]
+    assert "Connected" in page.text
+    assert tokens.read_text() == "new" and server.calls == ["stop", "start"]
 
 
 def test_login_without_code(setup, monkeypatch):
     monkeypatch.setattr(FakeGarmin, "mfa", False)
     client, _, tokens = setup
-    client.post("/", data={"email": "a@b.nl", "password": "goed"})
+    client.post("/", data={"email": "a@example.com", "password": "right"})
     assert tokens.exists()
 
 
@@ -82,18 +82,18 @@ def test_failed_login_keeps_old_tokens(setup, monkeypatch, capfd):
     monkeypatch.setattr(FakeGarmin, "mfa", False)
     client, server, tokens = setup
     os.makedirs(tokens.parent)
-    tokens.write_text("oud")
-    page = client.post("/", data={"email": "a@b.nl", "password": "mis"})
-    assert "weigerde" in page.text
+    tokens.write_text("old")
+    page = client.post("/", data={"email": "a@example.com", "password": "wrong"})
+    assert "rejected" in page.text
     monkeypatch.setattr(FakeGarmin, "tokens_work", False)
-    client.post("/", data={"email": "a@b.nl", "password": "goed"})
-    assert tokens.read_text() == "oud" and server.calls == []
-    assert "geheim" not in page.text + "".join(capfd.readouterr())
+    client.post("/", data={"email": "a@example.com", "password": "right"})
+    assert tokens.read_text() == "old" and server.calls == []
+    assert "secret" not in page.text + "".join(capfd.readouterr())
 
 
 def test_expired_code(setup, monkeypatch):
     client, _, tokens = setup
-    client.post("/", data={"email": "a@b.nl", "password": "goed"})
+    client.post("/", data={"email": "a@example.com", "password": "right"})
     monkeypatch.setattr(run, "MFA_TIMEOUT", 0)
     page = client.post("/", data={"code": "123456"})
     assert 'name="password"' in page.text and not tokens.exists()

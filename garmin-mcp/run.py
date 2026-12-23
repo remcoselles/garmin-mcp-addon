@@ -1,8 +1,8 @@
-"""Start garmin-mcp en biedt een inlogpagina voor Garmin (met verificatiecode).
+"""Runs garmin-mcp and serves a Garmin sign-in page (with verification code).
 
-De MCP-server luistert op poort 8000. De inlogpagina draait op poort 8099 en is
-alleen via Home Assistant (ingress) te openen. Het wachtwoord wordt nergens
-opgeslagen; alleen de inlogtokens van Garmin komen in /data.
+The MCP server listens on port 8000. The sign-in page runs on port 8099 and can
+only be opened through Home Assistant (ingress). The password is never stored;
+only Garmin's login tokens are saved in /data.
 """
 
 import asyncio
@@ -30,18 +30,18 @@ from starlette.routing import Route
 
 DATA_DIR = "/data"
 TOKEN_DIR = os.path.join(DATA_DIR, "garminconnect")
-INGRESS_PROXY = "172.30.32.2"  # vast adres van de Home Assistant-ingress
+INGRESS_PROXY = "172.30.32.2"  # fixed address of the Home Assistant ingress
 MFA_TIMEOUT = 600
 
 
 def build_env(options: dict) -> dict:
     env = {
-        # /data blijft bewaard bij herstarten en bijwerken.
+        # /data survives restarts and updates.
         "GARMINTOKENS": TOKEN_DIR,
         "GARMIN_MCP_TRANSPORT": "streamable-http",
         "GARMIN_MCP_HOST": "0.0.0.0",
         "GARMIN_MCP_PORT": "8000",
-        # Zonder sessies: anders faalt de eerste aanroep na 30 minuten stilte.
+        # No sessions: otherwise the first call after 30 idle minutes fails.
         "GARMIN_MCP_STATELESS_HTTP": "true",
     }
     if options.get("disabled_tools"):
@@ -50,7 +50,7 @@ def build_env(options: dict) -> dict:
 
 
 class Server:
-    """Het garmin-mcp-proces. Valt het onverwacht uit, dan stopt de add-on."""
+    """The garmin-mcp process. If it dies unexpectedly, the add-on stops."""
 
     def __init__(self, env: dict):
         self._env = {**os.environ, **env}
@@ -73,11 +73,11 @@ class Server:
     def _watch(self, process) -> None:
         code = process.wait()
         if process is self._process:
-            print(f"garmin-mcp is gestopt (code {code}).", file=sys.stderr, flush=True)
+            print(f"garmin-mcp stopped (code {code}).", file=sys.stderr, flush=True)
             os._exit(1)
 
     def status(self) -> str:
-        """ready, pending of failed; pending zolang de server nog opstart."""
+        """ready, pending or failed; pending while the server is still starting."""
         try:
             with urllib.request.urlopen("http://127.0.0.1:8000/readyz", timeout=3) as r:
                 return json.load(r)["status"]
@@ -88,7 +88,7 @@ class Server:
 
 
 class Login:
-    """Inloggen in twee stappen: wachtwoord, daarna zo nodig de code."""
+    """Sign in in two steps: password, then the code if Garmin asks for it."""
 
     def __init__(self, server: Server):
         self._server = server
@@ -114,13 +114,13 @@ class Login:
         with self._lock:
             if not self.needs_code:
                 self._garmin = None
-                raise GarminConnectAuthenticationError("code verlopen")
+                raise GarminConnectAuthenticationError("code expired")
             self._garmin.client.resume_login(None, code)
             garmin, self._garmin = self._garmin, None
             self._save(garmin)
 
     def _save(self, garmin) -> None:
-        # Eerst controleren of de nieuwe tokens werken, dan pas de oude vervangen.
+        # Check that the new tokens work before replacing the old ones.
         new = TOKEN_DIR + ".new"
         shutil.rmtree(new, ignore_errors=True)
         os.makedirs(new, mode=0o700)
@@ -138,34 +138,34 @@ class Login:
 
 
 STATUS_TEXT = {
-    "ready": "Verbonden met Garmin.",
-    "pending": "Bezig met verbinden. Ververs de pagina over een paar tellen.",
-    "failed": "Niet verbonden met Garmin. Log hieronder in.",
+    "ready": "Connected to Garmin.",
+    "pending": "Connecting. Refresh this page in a few seconds.",
+    "failed": "Not connected to Garmin. Sign in below.",
 }
 
-PAGE = """<!doctype html><html lang="nl"><meta charset="utf-8">
+PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Garmin MCP</title>
 <style>:root{{color-scheme:light dark}}body{{font:16px system-ui;max-width:24rem;margin:2rem auto;padding:0 1rem}}
 label{{display:block;margin:1rem 0}}input,button{{font:inherit;width:100%;padding:.6rem;box-sizing:border-box}}
 .error{{color:#d33}}</style><h1>Garmin MCP</h1><p>{status}</p>{error}{form}</html>"""
 
 LOGIN_FORM = """<form method="post">
-<label>E-mailadres<input name="email" type="email" autocomplete="username" required></label>
-<label>Wachtwoord<input name="password" type="password" autocomplete="current-password" required></label>
-<button>Inloggen</button></form><p>Je wachtwoord wordt niet opgeslagen.</p>"""
+<label>Email<input name="email" type="email" autocomplete="username" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Sign in</button></form><p>Your password is not stored.</p>"""
 
 CODE_FORM = """<form method="post">
-<label>Code van Garmin<input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus></label>
-<button>Bevestigen</button></form>
-<form method="post"><p><button name="restart" value="1">Opnieuw beginnen</button></p></form>"""
+<label>Code from Garmin<input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus></label>
+<button>Confirm</button></form>
+<form method="post"><p><button name="restart" value="1">Start over</button></p></form>"""
 
 
 def explain(error: Exception) -> str:
     if isinstance(error, GarminConnectTooManyRequestsError):
-        return "Garmin blokkeert tijdelijk nieuwe pogingen. Wacht een uur en probeer het dan opnieuw."
+        return "Garmin is temporarily blocking new attempts. Wait an hour and try again."
     if isinstance(error, GarminConnectAuthenticationError):
-        return "Garmin weigerde de inlog. Controleer je gegevens of de code."
-    return f"Inloggen lukte niet ({type(error).__name__}). Probeer het later opnieuw."
+        return "Garmin rejected the sign-in. Check your details or the code."
+    return f"Sign-in failed ({type(error).__name__}). Try again later."
 
 
 def build_app(server: Server) -> Starlette:
@@ -181,18 +181,18 @@ def build_app(server: Server) -> Starlette:
 
     async def page(request):
         if request.client is None or request.client.host != INGRESS_PROXY:
-            return PlainTextResponse("Open deze pagina via Home Assistant.", 403)
+            return PlainTextResponse("Open this page through Home Assistant.", 403)
         error = ""
         if request.method == "POST":
             body = (await request.body()).decode()
             form = {key: values[0] for key, values in parse_qs(body).items()}
             try:
                 await asyncio.to_thread(submit, form)
-            except Exception as exc:  # noqa: BLE001 - tonen in plaats van een foutpagina
-                print(f"Inloggen bij Garmin mislukt: {type(exc).__name__}", file=sys.stderr, flush=True)
+            except Exception as exc:  # noqa: BLE001 - show it instead of an error page
+                print(f"Garmin sign-in failed: {type(exc).__name__}", file=sys.stderr, flush=True)
                 error = f'<p class="error">{html.escape(explain(exc))}</p>'
         if login.needs_code:
-            status, form_html = "Garmin heeft je een code gestuurd, of vraagt die uit je app.", CODE_FORM
+            status, form_html = "Garmin sent you a code, or wants the one from your authenticator app.", CODE_FORM
         else:
             status = STATUS_TEXT[await asyncio.to_thread(server.status)]
             form_html = LOGIN_FORM

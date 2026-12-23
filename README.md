@@ -1,27 +1,27 @@
 # Garmin MCP add-on
 
-Home Assistant-add-on die [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp) draait
-(MIT-licentie).
+Home Assistant add-on that runs [Taxuspt/garmin_mcp](https://github.com/Taxuspt/garmin_mcp)
+(MIT license).
 
-**De server heeft zelf geen inlog.** Laat de poort in Home Assistant leeg en geef alleen toegang
-via een Cloudflare-tunnel met Zero Trust ervoor.
+**The server has no authentication of its own.** Leave the port empty in Home Assistant and only
+expose it through a Cloudflare tunnel with Zero Trust in front.
 
-## Installeren
+## Install
 
-1. Voeg in de add-on-winkel deze repository toe (menu rechtsboven, Repositories).
-2. Installeer en start **Garmin MCP**.
-3. Klik op **Webinterface openen**, log in bij Garmin en vul de code in als Garmin daarom vraagt.
-   Bovenaan hoort dan `Verbonden met Garmin.` te staan.
-4. Laat de tunnel wijzen naar `http://<hostnaam>:8000`. De hostnaam staat op de pagina van de add-on.
+1. In the add-on store, add this repository (top-right menu, Repositories).
+2. Install and start **Garmin MCP**.
+3. Click **Open Web UI**, sign in to Garmin and enter the code if Garmin asks for one.
+   The top of the page should then say `Connected to Garmin.`
+4. Point the tunnel at `http://<hostname>:8000`. The hostname is on the add-on's page.
 
-Je wachtwoord wordt niet opgeslagen. De inlogtokens staan in de datamap van de add-on en blijven
-bewaard bij een update. Is de inlog verlopen, open dan dezelfde pagina en log opnieuw in.
+Your password is not stored. The login tokens live in the add-on's data folder and survive
+updates. If the login has expired, open the same page and sign in again.
 
-Zet nooit inloggegevens in deze repository.
+Never put credentials in this repository.
 
-## Nieuwere versie van garmin_mcp
+## Updating garmin_mcp
 
-1. Zet de nieuwe commit in `garmin-mcp/Dockerfile` (`GARMIN_MCP_COMMIT`).
-2. Maak in een checkout van die commit de pakketlijst opnieuw:
+1. Put the new commit in `garmin-mcp/Dockerfile` (`GARMIN_MCP_COMMIT`).
+2. In a checkout of that commit, regenerate the package list:
    `uv export --frozen --no-dev --no-emit-project -o requirements.txt`
-3. Verhoog `version` in `garmin-mcp/config.yaml`. Home Assistant biedt de update dan aan.
+3. Raise `version` in `garmin-mcp/config.yaml`. Home Assistant then offers the update.

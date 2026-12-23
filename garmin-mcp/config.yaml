@@ -1,5 +1,5 @@
 name: Garmin MCP
-version: "2.0.0"
+version: "2.0.1"
 slug: garmin-mcp
 description: Garmin Connect MCP server
 url: https://github.com/Taxuspt/garmin_mcp
@@ -8,12 +8,12 @@ arch:
   - amd64
 startup: application
 boot: auto
-# Geen poort op het netwerk: alleen andere add-ons (cloudflared) kunnen erbij.
+# No port on the network: only other add-ons (cloudflared) can reach it.
 ports:
   8000/tcp: null
 ports_description:
-  8000/tcp: MCP (leeg laten; deze poort heeft zelf geen inlog)
-# Inlogpagina voor Garmin, achter de inlog van Home Assistant.
+  8000/tcp: MCP (leave empty; this port has no authentication of its own)
+# Garmin sign-in page, behind the Home Assistant login.
 ingress: true
 ingress_port: 8099
 panel_title: Garmin MCP
